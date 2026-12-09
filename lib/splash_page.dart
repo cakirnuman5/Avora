@@ -1,6 +1,6 @@
-import 'dart:math';
+
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'start_page.dart';
 
 class SplashPage extends StatefulWidget {
@@ -11,315 +11,203 @@ class SplashPage extends StatefulWidget {
 }
 
 class _SplashPageState extends State<SplashPage>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
+  late final AnimationController _ambientController;
+  late final AnimationController _logoController;
 
-  late final Animation<double> _logoFadeAnim;
-  late final Animation<double> _logoScaleAnim;
-  late final Animation<double> _logoRotateAnim;
+  late final Animation<double> _logoOpacity;
+  late final Animation<double> _logoScale;
 
-  late final Animation<double> _titleOpacityAnim;
-  late final Animation<double> _titleLiftAnim;
-  late final Animation<double> _titleBorderAnim;
+  static const Color teal = Color(0xFF16B9B0);
+  static const String logoPath = 'assets/vektor/logo.png';
 
-  late final Animation<double> _groupShiftAnim;
-
-  late final Animation<double> _formOpacityAnim;
-  late final Animation<double> _formSlideAnim;
-
-  final TextEditingController nameController = TextEditingController();
-  final TextEditingController emailController = TextEditingController();
+  // Toplam açılış süresi.
+  static const Duration splashDuration = Duration(seconds: 80);
 
   @override
   void initState() {
     super.initState();
 
+    // Ana süre: ilerleme çubuğu ve ekran geçişi.
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 7500),
+      duration: splashDuration,
     );
 
-    _logoFadeAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.00, 0.10, curve: Curves.easeOut),
+    // Arka plan hareketleri.
+    _ambientController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 8),
+    )..repeat();
+
+    // Logo animasyonu ayrı çalışır.
+    // Önceki tasarımdaki yaklaşık 12 saniyelik görünme
+    // süresini korur.
+    _logoController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    );
+
+    _logoOpacity = CurvedAnimation(
+      parent: _logoController,
+      curve: const Interval(
+        0.0,
+        0.8,
+        curve: Curves.easeOut,
       ),
     );
 
-    _logoScaleAnim = Tween<double>(begin: 0.82, end: 1.0).animate(
+    _logoScale = Tween<double>(
+      begin: 0.94,
+      end: 1.0,
+    ).animate(
       CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.00, 0.14, curve: Curves.easeOutCubic),
+        parent: _logoController,
+        curve: Curves.easeOutCubic,
       ),
     );
 
-    _logoRotateAnim =
-        TweenSequence<double>([
-          TweenSequenceItem(tween: ConstantTween<double>(0.0), weight: 24),
-          TweenSequenceItem(
-            tween: Tween<double>(
-              begin: 0.0,
-              end: pi / 3,
-            ).chain(CurveTween(curve: Curves.easeOutCubic)),
-            weight: 24,
-          ),
-          TweenSequenceItem(
-            tween: Tween<double>(
-              begin: pi / 3,
-              end: -pi / 3,
-            ).chain(CurveTween(curve: Curves.easeInOutCubic)),
-            weight: 26,
-          ),
-          TweenSequenceItem(
-            tween: Tween<double>(
-              begin: -pi / 3,
-              end: 0.0,
-            ).chain(CurveTween(curve: Curves.easeOutQuart)),
-            weight: 34,
-          ),
-          TweenSequenceItem(tween: ConstantTween<double>(0.0), weight: 12),
-        ]).animate(
-          CurvedAnimation(
-            parent: _controller,
-            curve: const Interval(0.05, 0.55),
-          ),
-        );
+    _logoController.forward();
 
-    _titleOpacityAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.54, 0.68, curve: Curves.easeOut),
+    // 80 saniye tamamlanınca StartPage açılır.
+    _controller.forward().whenComplete(_openStartPage);
+  }
+
+  void _openStartPage() {
+    if (!mounted) return;
+
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder: (_, animation, secondaryAnimation) =>
+            const StartPage(),
+        transitionsBuilder: (_, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: animation,
+            child: child,
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 600),
       ),
     );
-
-    _titleLiftAnim = Tween<double>(begin: 18, end: 0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.54, 0.70, curve: Curves.easeOutCubic),
-      ),
-    );
-
-    _titleBorderAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.56, 0.74, curve: Curves.easeInOutCubic),
-      ),
-    );
-
-    _groupShiftAnim = Tween<double>(begin: 0, end: -140).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.72, 0.88, curve: Curves.easeInOutCubic),
-      ),
-    );
-
-    _formOpacityAnim = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.80, 1.00, curve: Curves.easeOut),
-      ),
-    );
-
-    _formSlideAnim = Tween<double>(begin: 34, end: 0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.80, 1.00, curve: Curves.easeOutCubic),
-      ),
-    );
-
-    _controller.forward();
   }
 
   @override
   void dispose() {
     _controller.dispose();
-    nameController.dispose();
-    emailController.dispose();
+    _ambientController.dispose();
+    _logoController.dispose();
     super.dispose();
-  }
-
-  void _continue() {
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const StartPage()));
-  }
-
-  InputDecoration _fieldDecoration(String hint) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: Colors.white54, fontSize: 16),
-      filled: true,
-      fillColor: Colors.white.withOpacity(0.045),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.08), width: 1),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(
-          color: Colors.white.withOpacity(0.32),
-          width: 1.2,
-        ),
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide.none,
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: const Color(0xFFEAF2F5),
       body: SafeArea(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (_, __) {
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final logoWidth = math.min(width * 0.82, 520.0);
+
             return Stack(
+              fit: StackFit.expand,
               children: [
-                Center(
-                  child: Transform.translate(
-                    offset: Offset(0, _groupShiftAnim.value),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Opacity(
-                          opacity: _logoFadeAnim.value,
-                          child: Transform.scale(
-                            scale: _logoScaleAnim.value,
-                            child: Transform.rotate(
-                              angle: _logoRotateAnim.value,
-                              child: SvgPicture.asset(
-                                'assets/avora/logo.svg',
-                                width: 500,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 26),
-                        Opacity(
-                          opacity: _titleOpacityAnim.value,
-                          child: Transform.translate(
-                            offset: Offset(0, _titleLiftAnim.value - 120),
-                            child: SizedBox(
-                              width: 176,
-                              height: 66,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  CustomPaint(
-                                    size: const Size(176, 66),
-                                    painter: _RoundedRectDrawPainter(
-                                      progress: _titleBorderAnim.value,
-                                      color: Colors.white,
-                                      strokeWidth: 1.4,
-                                      radius: 18,
-                                    ),
-                                  ),
-                                  const Text(
-                                    'AVORA',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 6,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
+                // Sabit arka plan.
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment(0, -0.05),
+                      radius: 1.2,
+                      colors: [
+                        Color(0xFFFFFFFF),
+                        Color(0xFFF0F6F8),
+                        Color(0xFFDDEBF0),
                       ],
                     ),
                   ),
                 ),
-                Align(
-                  alignment: const Alignment(0, 0.60),
-                  child: Opacity(
-                    opacity: _formOpacityAnim.value,
-                    child: Transform.translate(
-                      offset: Offset(0, _formSlideAnim.value),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(18),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.white.withOpacity(0.015),
-                                      blurRadius: 20,
-                                      spreadRadius: 0,
-                                    ),
-                                  ],
-                                ),
-                                child: TextField(
-                                  controller: nameController,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                  ),
-                                  decoration: _fieldDecoration('İsim'),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              DecoratedBox(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(18),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.white.withOpacity(0.015),
-                                      blurRadius: 20,
-                                      spreadRadius: 0,
-                                    ),
-                                  ],
-                                ),
-                                child: TextField(
-                                  controller: emailController,
-                                  keyboardType: TextInputType.emailAddress,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                  ),
-                                  decoration: _fieldDecoration('E-posta'),
-                                ),
-                              ),
-                              const SizedBox(height: 18),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 58,
-                                child: ElevatedButton(
-                                  onPressed: _continue,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: Colors.black,
-                                    elevation: 0,
-                                    shadowColor: Colors.transparent,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(18),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Devam Et',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                            ],
+
+                // Hareketli arka plan ayrı çizilir.
+                // RepaintBoundary diğer alanların gereksiz
+                // yeniden çizilmesini önlemeye yardımcı olur.
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _TechnicalBackgroundPainter(
+                      animation: _ambientController,
+                    ),
+                  ),
+                ),
+
+                // VEKTOR logosu.
+                Center(
+                  child: AnimatedBuilder(
+                    animation: _logoController,
+                    child: Container(
+                      width: logoWidth,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 20,
+                      ),
+                      decoration: BoxDecoration(
+                        boxShadow: [
+                          BoxShadow(
+                            color: teal.withOpacity(0.025),
+                            blurRadius: 65,
+                            spreadRadius: 12,
                           ),
-                        ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        logoPath,
+                        width: logoWidth,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) {
+                          return const Text(
+                            'VEKTOR',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Color(0xFF061D30),
+                              fontSize: 36,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 7,
+                            ),
+                          );
+                        },
                       ),
                     ),
+                    builder: (context, child) {
+                      return Opacity(
+                        opacity: _logoOpacity.value,
+                        child: Transform.scale(
+                          scale: _logoScale.value,
+                          child: child,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                // İlerleme çubuğu yalnızca kendi değeri değiştiğinde
+                // güncellenir.
+                Positioned(
+                  bottom: 28,
+                  left: width * 0.30,
+                  right: width * 0.30,
+                  child: AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, child) {
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: LinearProgressIndicator(
+                          value: _controller.value,
+                          minHeight: 2,
+                          backgroundColor:
+                              const Color(0xFF061D30).withOpacity(0.10),
+                          valueColor:
+                              const AlwaysStoppedAnimation<Color>(teal),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -331,52 +219,100 @@ class _SplashPageState extends State<SplashPage>
   }
 }
 
-class _RoundedRectDrawPainter extends CustomPainter {
-  final double progress;
-  final Color color;
-  final double strokeWidth;
-  final double radius;
+class _TechnicalBackgroundPainter extends CustomPainter {
+  final Animation<double> animation;
 
-  const _RoundedRectDrawPainter({
-    required this.progress,
-    required this.color,
-    required this.strokeWidth,
-    required this.radius,
-  });
+  const _TechnicalBackgroundPainter({
+    required this.animation,
+  }) : super(repaint: animation);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final clamped = progress.clamp(0.0, 1.0);
+    final progress = animation.value;
 
-    final rect = Rect.fromLTWH(
-      strokeWidth / 2,
-      strokeWidth / 2,
-      size.width - strokeWidth,
-      size.height - strokeWidth,
+    final pulse = (
+      math.sin(progress * 2 * math.pi) + 1
+    ) / 2;
+
+    final glow = 0.10 + pulse * 0.12;
+
+    final center = Offset(
+      size.width / 2,
+      size.height / 2,
     );
 
-    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    final radius = math.min(
+      size.width,
+      size.height,
+    ) * 0.42;
 
-    final path = Path()..addRRect(rrect);
-
-    final paint = Paint()
-      ..color = color
+    // Dairesel teknik çizgiler.
+    final circlePaint = Paint()
+      ..color = const Color(0xFF16B9B0).withOpacity(
+        0.07 + glow * 0.15,
+      )
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
+      ..strokeWidth = 1;
+
+    for (int i = 1; i <= 3; i++) {
+      canvas.drawCircle(
+        center,
+        radius * i / 3,
+        circlePaint,
+      );
+    }
+
+    // Merkez çizgileri.
+    final linePaint = Paint()
+      ..color = const Color(0xFF061D30).withOpacity(0.035)
+      ..strokeWidth = 1;
+
+    canvas.drawLine(
+      Offset(0, center.dy),
+      Offset(size.width, center.dy),
+      linePaint,
+    );
+
+    canvas.drawLine(
+      Offset(center.dx, 0),
+      Offset(center.dx, size.height),
+      linePaint,
+    );
+
+    // Dönen işaretler.
+    final markerPaint = Paint()
+      ..color = const Color(0xFF16B9B0).withOpacity(0.48)
+      ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
 
-    for (final metric in path.computeMetrics()) {
-      final drawLength = metric.length * clamped;
-      final extract = metric.extractPath(0, drawLength);
-      canvas.drawPath(extract, paint);
+    for (int i = 0; i < 4; i++) {
+      final angle = i * math.pi / 2 +
+          progress * 2 * math.pi;
+
+      final start = center +
+          Offset(
+            math.cos(angle) * (radius + 8),
+            math.sin(angle) * (radius + 8),
+          );
+
+      final end = center +
+          Offset(
+            math.cos(angle) * (radius + 20),
+            math.sin(angle) * (radius + 20),
+          );
+
+      canvas.drawLine(
+        start,
+        end,
+        markerPaint,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _RoundedRectDrawPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.color != color ||
-        oldDelegate.strokeWidth != strokeWidth ||
-        oldDelegate.radius != radius;
+  bool shouldRepaint(
+    covariant _TechnicalBackgroundPainter oldDelegate,
+  ) {
+    return oldDelegate.animation != animation;
   }
 }

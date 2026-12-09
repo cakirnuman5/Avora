@@ -29,6 +29,6 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/avora/logo.svg
-    - assets/avora/icon.png
+    - assets/vektor/
+
     - assets/lexion/lexion.png
