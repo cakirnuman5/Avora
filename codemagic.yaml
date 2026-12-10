@@ -11,7 +11,8 @@ workflows:
       xcode: latest
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.lexion.avora
+        bundle_identifier: com.lexion.vektor
+
 
     scripts:
       - name: Get Flutter packages
@@ -33,8 +34,8 @@ workflows:
             <string>manual</string>
             <key>provisioningProfiles</key>
             <dict>
-              <key>com.lexion.avora</key>
-              <string>avora_appstore_profile</string>
+              <key>com.lexion.vektor</key>
+              <string>vektor_appstore_profile</string>
             </dict>
           </dict>
           </plist>

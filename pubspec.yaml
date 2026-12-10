@@ -1,5 +1,5 @@
-name: avora
-description: "Avora"
+name: vektor
+description: "Vektor"
 publish_to: 'none'
 
 version: 1.0.0+6
@@ -23,7 +23,7 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/avora/icon.png
+  image_path: assets/vektor/icon.png
 
 flutter:
   uses-material-design: true
